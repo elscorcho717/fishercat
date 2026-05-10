@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% set active_nav = 'home' %}
+{% block title %}FisherCat — My Trips{% endblock %}
+{% block body %}
+<div class="page-body animate-up">
+
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;">
+    <div class="section-title" style="margin-bottom:0;">My Trips</div>
+    <a href="/trip/new" class="btn-secondary" style="gap:5px;">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      Log Trip
+    </a>
+  </div>
+
+  {% if not trips %}
+  <div class="card" style="text-align:center;padding:40px 24px;">
+    <div style="font-size:3rem;margin-bottom:12px;">🎣</div>
+    <div style="font-size:1.1rem;font-weight:600;color:var(--ink);margin-bottom:8px;">No trips logged yet</div>
+    <p style="font-size:0.85rem;color:var(--ink-light);line-height:1.6;margin-bottom:20px;">
+      Tap the button below to log your first fishing trip.
+    </p>
+    <a href="/trip/new" class="btn-primary" style="display:inline-block;width:auto;padding:11px 28px;">Log Your First Trip</a>
+  </div>
+  {% else %}
+  {% for trip in trips %}
+  <a href="/trip/{{ trip.id }}" class="card trip-card" style="display:block;text-decoration:none;color:inherit;transition:box-shadow 0.15s,border-color 0.15s;">
+    <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:10px;">
+      <div>
+        <div style="font-weight:600;font-size:1rem;color:var(--ink);line-height:1.2;">
+          {{ trip.trip_date | replace('-', '–') if trip.trip_date else 'Unknown date' }}
+        </div>
+        {% if trip.location_name %}
+        <div style="font-size:0.82rem;color:var(--ink-light);margin-top:3px;display:flex;align-items:center;gap:4px;">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+          {{ trip.location_name }}
+        </div>
+        {% endif %}
+      </div>
+      <div style="text-align:right;flex-shrink:0;">
+        {% if trip.total_fish == 0 %}
+          <span class="badge badge-skunk">Skunked 🦨</span>
+        {% elif trip.total_fish == 1 %}
+          <span class="badge badge-blue">1 fish</span>
+        {% else %}
+          <span class="badge badge-blue">{{ trip.total_fish }} fish</span>
+        {% endif %}
+      </div>
+    </div>
+
+    {% if trip.catches %}
+    <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;">
+      {% for catch in trip.catches %}
+      <span style="font-size:0.78rem;color:var(--ink-mid);background:var(--cream);border:1px solid var(--border);border-radius:6px;padding:2px 8px;">
+        {{ catch.count }}× {{ catch.species }}
+      </span>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    <div style="display:flex;gap:12px;flex-wrap:wrap;">
+      {% if trip.sky_conditions %}
+      <span style="font-size:0.78rem;color:var(--ink-light);">☁️ {{ trip.sky_conditions }}</span>
+      {% endif %}
+      {% if trip.temperature %}
+      <span style="font-size:0.78rem;color:var(--ink-light);">🌡️ {{ trip.temperature }}</span>
+      {% endif %}
+      {% if trip.start_time %}
+      <span style="font-size:0.78rem;color:var(--ink-light);">🕐 {{ trip.start_time }}</span>
+      {% endif %}
+    </div>
+  </a>
+  {% endfor %}
+  {% endif %}
+</div>
+
+<style>
+  .trip-card:hover { box-shadow: var(--shadow-lg); border-color: var(--accent); }
+  .trip-card:active { transform: scale(0.99); }
+</style>
+{% endblock %}

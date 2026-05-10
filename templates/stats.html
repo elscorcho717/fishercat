@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% set active_nav = 'stats' %}
+{% block title %}FisherCat — Stats{% endblock %}
+{% block extra_styles %}
+<style>
+  .stat-card {
+    background: var(--warm-white);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px;
+    box-shadow: var(--shadow);
+    margin-bottom: 14px;
+    text-align: center;
+  }
+  .stat-number {
+    font-family: 'Playfair Display', serif;
+    font-size: 2.8rem;
+    font-weight: 700;
+    color: var(--accent);
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+  .stat-label {
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-light);
+  }
+  .stats-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .stats-grid .stat-card { margin-bottom: 0; }
+
+  .species-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .species-row:last-child { border-bottom: none; }
+  .species-bar-track {
+    flex: 1;
+    height: 8px;
+    background: var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .species-bar-fill {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 4px;
+    transition: width 0.7s cubic-bezier(0.16,1,0.3,1);
+  }
+  .species-name { font-size:0.88rem;font-weight:500;color:var(--ink);min-width:0;flex:1; }
+  .species-count { font-size:0.85rem;color:var(--ink-light);font-weight:500;white-space:nowrap; }
+</style>
+{% endblock %}
+{% block body %}
+<div class="page-body animate-up">
+
+  <div class="section-title">My Stats</div>
+
+  {% if stats.total_trips == 0 %}
+  <div class="card" style="text-align:center;padding:40px 24px;">
+    <div style="font-size:3rem;margin-bottom:12px;">📊</div>
+    <div style="font-size:1.1rem;font-weight:600;color:var(--ink);margin-bottom:8px;">No data yet</div>
+    <p style="font-size:0.85rem;color:var(--ink-light);line-height:1.6;margin-bottom:20px;">
+      Log some fishing trips and your stats will appear here.
+    </p>
+    <a href="/trip/new" class="btn-primary" style="display:inline-block;width:auto;padding:11px 28px;">Log Your First Trip</a>
+  </div>
+  {% else %}
+
+  <!-- Key numbers -->
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-number">{{ stats.total_trips }}</div>
+      <div class="stat-label">Total Trips</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-number">{{ stats.total_fish }}</div>
+      <div class="stat-label">Fish Caught</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-number">{{ stats.avg_per_trip }}</div>
+      <div class="stat-label">Avg / Trip</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-number">{{ stats.skunked_trips }}</div>
+      <div class="stat-label">Skunked 🦨</div>
+    </div>
+  </div>
+
+  {% if stats.best_trip %}
+  <div class="card" style="display:flex;align-items:center;gap:14px;">
+    <div style="font-size:2rem;flex-shrink:0;">🏆</div>
+    <div>
+      <div class="stat-label" style="margin-bottom:3px;">Best Trip</div>
+      <div style="font-weight:600;font-size:0.95rem;color:var(--ink);">
+        {{ stats.best_trip.fish }} fish — {{ stats.best_trip.trip_date }}
+      </div>
+      {% if stats.best_trip.location_name %}
+      <div style="font-size:0.78rem;color:var(--ink-light);margin-top:2px;">{{ stats.best_trip.location_name }}</div>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Species breakdown -->
+  {% if stats.by_species %}
+  <div class="card">
+    <div class="section-label">Species Breakdown</div>
+    {% set max_species = stats.by_species[0].total %}
+    {% for s in stats.by_species %}
+    <div class="species-row">
+      <div class="species-name">{{ s.species }}</div>
+      <div class="species-bar-track">
+        <div class="species-bar-fill" style="width:{{ (s.total / max_species * 100)|int }}%;"></div>
+      </div>
+      <div class="species-count">{{ s.total }}</div>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% endif %}
+
+</div>
+{% endblock %}

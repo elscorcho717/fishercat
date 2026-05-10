@@ -1,0 +1,397 @@
+{% extends "base.html" %}
+{% block title %}FisherCat — {% if mode == 'edit' %}Edit Trip{% else %}Log a Trip{% endif %}{% endblock %}
+{% block extra_styles %}
+<style>
+  .catch-row {
+    display: grid;
+    grid-template-columns: 1fr 80px 36px;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+  .catch-row input { margin-bottom: 0; }
+  .remove-catch-btn {
+    width: 32px; height: 32px;
+    border: none;
+    background: var(--red-bg);
+    color: var(--red);
+    border-radius: 8px;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    font-size: 1.1rem;
+    transition: background 0.15s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .remove-catch-btn:hover { background: var(--red-border); }
+  .add-catch-btn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: none;
+    border: 1.5px dashed var(--border);
+    border-radius: 10px;
+    padding: 9px 14px;
+    color: var(--ink-light);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.85rem;
+    cursor: pointer;
+    width: 100%;
+    transition: border-color 0.15s, color 0.15s;
+    -webkit-tap-highlight-color: transparent;
+    margin-top: 4px;
+  }
+  .add-catch-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  #location-results {
+    background: #fff;
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    margin-top: 4px;
+    overflow: hidden;
+    box-shadow: var(--shadow);
+    display: none;
+  }
+  .location-result-item {
+    padding: 10px 14px;
+    cursor: pointer;
+    font-size: 0.88rem;
+    color: var(--ink);
+    border-bottom: 1px solid var(--border);
+    transition: background 0.1s;
+  }
+  .location-result-item:last-child { border-bottom: none; }
+  .location-result-item:hover { background: var(--cream); }
+  .location-result-item .place-name { font-weight: 500; }
+  .location-result-item .place-sub  { font-size: 0.75rem; color: var(--ink-light); margin-top: 2px; }
+
+  .section-card {
+    background: var(--warm-white);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 18px 18px 14px;
+    margin-bottom: 14px;
+  }
+  .section-card-title {
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink-light);
+    margin-bottom: 14px;
+  }
+
+  /* common/species suggestions */
+  datalist { display: none; }
+</style>
+{% endblock %}
+{% block body %}
+<div class="page-body animate-up">
+
+  <div style="display:flex;align-items:center;gap:10px;margin-bottom:18px;">
+    <a href="{{ '/trip/'~trip.id if mode == 'edit' else '/home' }}" style="color:var(--ink-light);text-decoration:none;display:flex;align-items:center;">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+    </a>
+    <div class="section-title" style="margin-bottom:0;">
+      {% if mode == 'edit' %}Edit Trip{% else %}Log a Trip{% endif %}
+    </div>
+  </div>
+
+  {% if error %}<div class="error-msg">{{ error }}</div>{% endif %}
+
+  <form method="POST" id="trip-form">
+
+    <!-- ── Date & Time ── -->
+    <div class="section-card">
+      <div class="section-card-title">📅 Date &amp; Time</div>
+      <div class="form-group">
+        <label for="trip_date">Date <span style="color:var(--red)">*</span></label>
+        <input type="date" id="trip_date" name="trip_date"
+               value="{{ trip.trip_date if trip else (form.trip_date if form else today) }}" required>
+      </div>
+      <div class="form-row">
+        <div class="form-group" style="margin-bottom:0;">
+          <label for="start_time">Start Time</label>
+          <input type="time" id="start_time" name="start_time"
+                 value="{{ trip.start_time if trip else (form.start_time if form else '') }}">
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label for="end_time">End Time</label>
+          <input type="time" id="end_time" name="end_time"
+                 value="{{ trip.end_time if trip else (form.end_time if form else '') }}">
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Conditions ── -->
+    <div class="section-card">
+      <div class="section-card-title">🌤️ Conditions</div>
+      <div class="form-row">
+        <div class="form-group" style="margin-bottom:0;">
+          <label for="temperature">Temperature</label>
+          <input type="text" id="temperature" name="temperature" placeholder="e.g. 72°F"
+                 value="{{ trip.temperature if trip else (form.temperature if form else '') }}">
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label for="sky_conditions">Sky</label>
+          <select id="sky_conditions" name="sky_conditions">
+            <option value="">Select…</option>
+            {% set sky_val = trip.sky_conditions if trip else (form.sky_conditions if form else '') %}
+            {% for opt in ['Clear', 'Partly Cloudy', 'Mostly Cloudy', 'Overcast', 'Foggy', 'Light Rain', 'Heavy Rain', 'Stormy'] %}
+            <option value="{{ opt }}" {% if sky_val == opt %}selected{% endif %}>{{ opt }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Location ── -->
+    <div class="section-card">
+      <div class="section-card-title">📍 Location</div>
+      <div class="form-group" style="margin-bottom:4px;">
+        <label for="location_search">Search for a location</label>
+        <input type="text" id="location_search" placeholder="Search for a lake, river, or address…"
+               autocomplete="off">
+      </div>
+      <div id="location-results"></div>
+      <input type="hidden" id="location_name" name="location_name"
+             value="{{ trip.location_name if trip else (form.location_name if form else '') }}">
+      <input type="hidden" id="lat" name="lat"
+             value="{{ trip.lat if trip else (form.lat if form else '') }}">
+      <input type="hidden" id="lon" name="lon"
+             value="{{ trip.lon if trip else (form.lon if form else '') }}">
+      <div id="location-selected" style="{% if not (trip and trip.location_name) %}display:none;{% endif %}margin-top:8px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;background:var(--cream);border:1px solid var(--border);border-radius:8px;padding:8px 12px;">
+          <div>
+            <div style="font-size:0.85rem;font-weight:500;color:var(--ink);" id="selected-name">{{ trip.location_name if trip else '' }}</div>
+            <div style="font-size:0.75rem;color:var(--ink-light);" id="selected-coords">
+              {% if trip and trip.lat %}{{ "%.4f"|format(trip.lat) }}, {{ "%.4f"|format(trip.lon) }}{% endif %}
+            </div>
+          </div>
+          <button type="button" onclick="clearLocation()" style="background:none;border:none;cursor:pointer;color:var(--ink-light);font-size:1.1rem;padding:4px;">✕</button>
+        </div>
+      </div>
+      {% if trip and trip.lat %}
+      <div id="trip-map" style="margin-top:10px;border-radius:10px;overflow:hidden;height:160px;border:1px solid var(--border);"></div>
+      {% else %}
+      <div id="trip-map" style="margin-top:10px;border-radius:10px;overflow:hidden;height:160px;border:1px solid var(--border);display:none;"></div>
+      {% endif %}
+    </div>
+
+    <!-- ── Catches ── -->
+    <div class="section-card">
+      <div class="section-card-title">🐟 Fish Caught</div>
+      <div style="font-size:0.78rem;color:var(--ink-light);margin-bottom:12px;">
+        Leave empty if you got skunked — it happens!
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 80px 36px;gap:8px;margin-bottom:6px;">
+        <div style="font-size:0.72rem;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:var(--ink-light);">Species</div>
+        <div style="font-size:0.72rem;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:var(--ink-light);">Count</div>
+        <div></div>
+      </div>
+
+      <div id="catches-container">
+        {% set existing_catches = catches if catches is defined else [] %}
+        {% if existing_catches %}
+          {% for c in existing_catches %}
+          <div class="catch-row" id="catch-{{ loop.index0 }}">
+            <input type="text" name="species_{{ loop.index0 }}" value="{{ c.species }}"
+                   placeholder="e.g. Largemouth Bass" list="species-list"
+                   style="margin-bottom:0;" autocomplete="off">
+            <input type="number" name="count_{{ loop.index0 }}" value="{{ c.count }}"
+                   min="0" placeholder="0" style="margin-bottom:0;">
+            <button type="button" class="remove-catch-btn" onclick="removeCatch(this)" title="Remove">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+          </div>
+          {% endfor %}
+        {% endif %}
+      </div>
+
+      <button type="button" class="add-catch-btn" onclick="addCatch()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Add a species
+      </button>
+
+      <datalist id="species-list">
+        <option value="Largemouth Bass">
+        <option value="Smallmouth Bass">
+        <option value="Striped Bass">
+        <option value="Bluegill">
+        <option value="Crappie">
+        <option value="Walleye">
+        <option value="Northern Pike">
+        <option value="Muskie">
+        <option value="Catfish">
+        <option value="Channel Catfish">
+        <option value="Rainbow Trout">
+        <option value="Brown Trout">
+        <option value="Brook Trout">
+        <option value="Lake Trout">
+        <option value="Steelhead">
+        <option value="Salmon">
+        <option value="Chinook Salmon">
+        <option value="Coho Salmon">
+        <option value="Carp">
+        <option value="Yellow Perch">
+        <option value="White Bass">
+        <option value="Sunfish">
+        <option value="Pumpkinseed">
+        <option value="Drum">
+        <option value="Gar">
+        <option value="Bowfin">
+        <option value="Flounder">
+        <option value="Redfish">
+        <option value="Snook">
+        <option value="Tarpon">
+      </datalist>
+    </div>
+
+    <!-- ── Notes ── -->
+    <div class="section-card">
+      <div class="section-card-title">📝 Notes</div>
+      <div class="form-group" style="margin-bottom:0;">
+        <textarea id="notes" name="notes" placeholder="Bait used, water conditions, anything memorable…" rows="3">{{ trip.notes if trip else (form.notes if form else '') }}</textarea>
+      </div>
+    </div>
+
+    <button type="submit" class="btn-primary" id="submit-btn" style="margin-bottom:16px;">
+      {% if mode == 'edit' %}Save Changes{% else %}Log Trip{% endif %}
+    </button>
+
+  </form>
+</div>
+
+<!-- Leaflet for map -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+  var catchIndex = {{ catches|length if catches is defined else 0 }};
+  var mapInstance = null;
+  var mapMarker = null;
+
+  // ── Catch rows ──────────────────────────────────────────────────────────────
+  function addCatch() {
+    var container = document.getElementById('catches-container');
+    var div = document.createElement('div');
+    div.className = 'catch-row';
+    div.id = 'catch-' + catchIndex;
+    div.innerHTML =
+      '<input type="text" name="species_' + catchIndex + '" placeholder="e.g. Largemouth Bass" list="species-list" style="margin-bottom:0;" autocomplete="off">' +
+      '<input type="number" name="count_' + catchIndex + '" value="1" min="0" placeholder="0" style="margin-bottom:0;">' +
+      '<button type="button" class="remove-catch-btn" onclick="removeCatch(this)" title="Remove">' +
+        '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>' +
+      '</button>';
+    container.appendChild(div);
+    div.querySelector('input[type="text"]').focus();
+    catchIndex++;
+  }
+
+  function removeCatch(btn) {
+    btn.closest('.catch-row').remove();
+  }
+
+  // ── Leaflet map ─────────────────────────────────────────────────────────────
+  function showMap(lat, lon, name) {
+    var mapDiv = document.getElementById('trip-map');
+    mapDiv.style.display = 'block';
+    if (!mapInstance) {
+      mapInstance = L.map('trip-map', { zoomControl: true, scrollWheelZoom: false });
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '© <a href="https://openstreetmap.org">OpenStreetMap</a>',
+        maxZoom: 18
+      }).addTo(mapInstance);
+    }
+    mapInstance.setView([lat, lon], 13);
+    if (mapMarker) mapMarker.remove();
+    mapMarker = L.marker([lat, lon]).addTo(mapInstance).bindPopup(name).openPopup();
+  }
+
+  // ── Location search (Nominatim) ─────────────────────────────────────────────
+  var searchTimer = null;
+  document.getElementById('location_search').addEventListener('input', function() {
+    clearTimeout(searchTimer);
+    var q = this.value.trim();
+    if (q.length < 3) { hideResults(); return; }
+    searchTimer = setTimeout(function() { searchLocation(q); }, 400);
+  });
+
+  function searchLocation(q) {
+    var url = 'https://nominatim.openstreetmap.org/search?format=json&limit=5&q=' + encodeURIComponent(q);
+    fetch(url, { headers: { 'Accept-Language': 'en' } })
+      .then(function(r) { return r.json(); })
+      .then(function(results) { showResults(results); })
+      .catch(function() { hideResults(); });
+  }
+
+  function showResults(results) {
+    var box = document.getElementById('location-results');
+    if (!results || !results.length) { hideResults(); return; }
+    box.innerHTML = '';
+    results.forEach(function(r) {
+      var parts = r.display_name.split(', ');
+      var name = parts[0];
+      var sub  = parts.slice(1, 4).join(', ');
+      var item = document.createElement('div');
+      item.className = 'location-result-item';
+      item.innerHTML = '<div class="place-name">' + escHtml(name) + '</div><div class="place-sub">' + escHtml(sub) + '</div>';
+      item.addEventListener('click', function() {
+        selectLocation(r.display_name.split(', ').slice(0, 3).join(', '), parseFloat(r.lat), parseFloat(r.lon));
+      });
+      box.appendChild(item);
+    });
+    box.style.display = 'block';
+  }
+
+  function hideResults() {
+    document.getElementById('location-results').style.display = 'none';
+  }
+
+  function selectLocation(name, lat, lon) {
+    document.getElementById('location_name').value = name;
+    document.getElementById('lat').value = lat;
+    document.getElementById('lon').value = lon;
+    document.getElementById('location_search').value = '';
+    document.getElementById('selected-name').textContent = name;
+    document.getElementById('selected-coords').textContent = lat.toFixed(4) + ', ' + lon.toFixed(4);
+    document.getElementById('location-selected').style.display = 'block';
+    hideResults();
+    showMap(lat, lon, name);
+  }
+
+  function clearLocation() {
+    document.getElementById('location_name').value = '';
+    document.getElementById('lat').value = '';
+    document.getElementById('lon').value = '';
+    document.getElementById('location_search').value = '';
+    document.getElementById('location-selected').style.display = 'none';
+    document.getElementById('trip-map').style.display = 'none';
+    if (mapInstance) { mapInstance.remove(); mapInstance = null; mapMarker = null; }
+  }
+
+  function escHtml(str) {
+    return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  // Close search results on outside click
+  document.addEventListener('click', function(e) {
+    if (!e.target.closest('#location_search') && !e.target.closest('#location-results')) {
+      hideResults();
+    }
+  });
+
+  // Init map for edit mode if coords exist
+  {% if trip and trip.lat %}
+  (function() {
+    showMap({{ trip.lat }}, {{ trip.lon }}, {{ trip.location_name | tojson }});
+  })();
+  {% endif %}
+
+  // Spin on submit
+  document.getElementById('trip-form').addEventListener('submit', function() {
+    document.getElementById('submit-btn').classList.add('loading');
+  });
+</script>
+{% endblock %}

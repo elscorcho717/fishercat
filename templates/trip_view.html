@@ -1,0 +1,179 @@
+{% extends "base.html" %}
+{% block title %}FisherCat — Trip {{ trip.trip_date }}{% endblock %}
+{% block extra_styles %}
+<style>
+  #trip-map {
+    width: 100%;
+    height: 200px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    overflow: hidden;
+    margin-bottom: 0;
+  }
+  .detail-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.88rem;
+  }
+  .detail-row:last-child { border-bottom: none; }
+  .detail-icon { font-size: 1.1rem; flex-shrink: 0; width: 24px; text-align: center; }
+  .detail-label { color: var(--ink-light); font-size: 0.78rem; }
+  .detail-value { color: var(--ink); font-weight: 500; }
+
+  .species-bar-row {
+    margin-bottom: 10px;
+  }
+  .species-bar-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.85rem;
+    margin-bottom: 4px;
+  }
+  .species-bar-track {
+    height: 8px;
+    background: var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .species-bar-fill {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 4px;
+    transition: width 0.6s cubic-bezier(0.16,1,0.3,1);
+  }
+</style>
+{% endblock %}
+{% block body %}
+<div class="page-body animate-up">
+
+  <!-- Back + actions bar -->
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;">
+    <a href="/home" style="color:var(--ink-light);text-decoration:none;display:flex;align-items:center;gap:4px;font-size:0.85rem;">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+      All Trips
+    </a>
+    <div style="display:flex;gap:8px;">
+      <a href="/trip/{{ trip.id }}/edit" class="btn-secondary" style="padding:7px 14px;font-size:0.8rem;">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+        Edit
+      </a>
+      <form method="POST" action="/trip/{{ trip.id }}/delete" id="delete-form" style="margin:0;">
+        <button type="button" class="btn-danger" style="padding:7px 14px;font-size:0.8rem;" onclick="confirmDelete()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+          Delete
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Date + total -->
+  <div class="card" style="margin-bottom:14px;">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px;">
+      <div>
+        <div style="font-family:'Playfair Display',serif;font-size:1.5rem;font-weight:700;color:var(--ink);line-height:1.15;">
+          {{ trip.trip_date }}
+        </div>
+        {% if trip.location_name %}
+        <div style="font-size:0.82rem;color:var(--ink-light);margin-top:4px;display:flex;align-items:center;gap:4px;">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+          {{ trip.location_name }}
+        </div>
+        {% endif %}
+      </div>
+      <div>
+        {% if total_fish == 0 %}
+          <span class="badge badge-skunk" style="font-size:0.8rem;padding:5px 12px;">Skunked 🦨</span>
+        {% else %}
+          <span class="badge badge-blue" style="font-size:0.8rem;padding:5px 12px;">{{ total_fish }} fish total</span>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Conditions row -->
+    {% if trip.start_time or trip.temperature or trip.sky_conditions %}
+    <div style="display:flex;flex-wrap:wrap;gap:14px;margin-bottom:12px;">
+      {% if trip.start_time %}
+      <div>
+        <div class="detail-label">Time</div>
+        <div class="detail-value">
+          {{ trip.start_time }}{% if trip.end_time %} – {{ trip.end_time }}{% endif %}
+        </div>
+      </div>
+      {% endif %}
+      {% if trip.temperature %}
+      <div>
+        <div class="detail-label">Temperature</div>
+        <div class="detail-value">{{ trip.temperature }}</div>
+      </div>
+      {% endif %}
+      {% if trip.sky_conditions %}
+      <div>
+        <div class="detail-label">Sky</div>
+        <div class="detail-value">{{ trip.sky_conditions }}</div>
+      </div>
+      {% endif %}
+    </div>
+    {% endif %}
+
+    {% if trip.notes %}
+    <div style="background:var(--cream);border-radius:8px;padding:10px 12px;font-size:0.85rem;color:var(--ink-mid);line-height:1.6;white-space:pre-wrap;">{{ trip.notes }}</div>
+    {% endif %}
+  </div>
+
+  <!-- Map -->
+  {% if trip.lat %}
+  <div class="card" style="padding:0;overflow:hidden;margin-bottom:14px;">
+    <div id="trip-map"></div>
+  </div>
+  {% endif %}
+
+  <!-- Catches -->
+  <div class="card">
+    <div class="section-label">🐟 Fish Caught</div>
+    {% if not catches %}
+      <div style="text-align:center;padding:20px 0;color:var(--ink-light);font-size:0.9rem;">
+        No fish recorded for this trip — better luck next time! 🦨
+      </div>
+    {% else %}
+      {% set max_count = catches | map(attribute='count') | max %}
+      {% for catch in catches %}
+      <div class="species-bar-row">
+        <div class="species-bar-label">
+          <span style="font-weight:500;">{{ catch.species }}</span>
+          <span style="color:var(--ink-light);">{{ catch.count }}</span>
+        </div>
+        <div class="species-bar-track">
+          <div class="species-bar-fill" style="width: {{ (catch.count / max_count * 100)|int }}%;"></div>
+        </div>
+      </div>
+      {% endfor %}
+    {% endif %}
+  </div>
+
+</div>
+
+{% if trip.lat %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+  var map = L.map('trip-map', { zoomControl: true, scrollWheelZoom: false, dragging: !L.Browser.mobile });
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '© <a href="https://openstreetmap.org">OpenStreetMap</a>', maxZoom: 18
+  }).addTo(map);
+  var lat = {{ trip.lat }}, lon = {{ trip.lon }};
+  map.setView([lat, lon], 13);
+  L.marker([lat, lon]).addTo(map).bindPopup({{ trip.location_name | tojson }}).openPopup();
+</script>
+{% endif %}
+
+<script>
+  function confirmDelete() {
+    if (confirm('Delete this trip? This cannot be undone.')) {
+      document.getElementById('delete-form').submit();
+    }
+  }
+</script>
+{% endblock %}

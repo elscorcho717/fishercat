@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>{% block title %}FisherCat{% endblock %}</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎣</text></svg>">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --water:       #1a6b8a;
+    --water-dark:  #124f68;
+    --water-light: #c8e8f0;
+    --sky:         #e8f4f8;
+    --ink:         #1a2830;
+    --ink-mid:     #3d5560;
+    --ink-light:   #7a9aaa;
+    --accent:      #1a6b8a;
+    --accent-warm: #e07a30;
+    --cream:       #f4f9fb;
+    --warm-white:  #ffffff;
+    --border:      #d0e4ec;
+    --shadow:      0 2px 16px rgba(26,107,138,0.10);
+    --shadow-lg:   0 8px 40px rgba(26,107,138,0.14);
+    --red:         #b03030;
+    --red-bg:      #fdf0f0;
+    --red-border:  #f0c4c4;
+    --nav-h:       56px;
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--cream);
+    color: var(--ink);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: none;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 80% 50% at 0% 0%, rgba(26,107,138,0.06) 0%, transparent 55%),
+      radial-gradient(ellipse 60% 40% at 100% 100%, rgba(26,107,138,0.04) 0%, transparent 50%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ── Site header ── */
+  .site-header {
+    width: 100%;
+    background: linear-gradient(160deg, #0e4d66 0%, #1a6b8a 50%, #2589ac 100%);
+    flex-shrink: 0;
+    position: relative;
+    overflow: hidden;
+  }
+  .site-header::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 4px;
+    background: linear-gradient(90deg, #e07a30, #f0a040, #e07a30);
+    opacity: 0.8;
+  }
+  .site-header-inner {
+    max-width: 680px;
+    margin: 0 auto;
+    padding: 18px 20px 16px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    position: relative;
+    z-index: 1;
+  }
+  .site-header-logo {
+    font-size: 2.2rem;
+    line-height: 1;
+    flex-shrink: 0;
+  }
+  .site-header-text { flex: 1; min-width: 0; }
+  .site-header-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.65rem;
+    font-weight: 700;
+    color: #fff;
+    line-height: 1;
+    letter-spacing: -0.01em;
+  }
+  .site-header-tagline {
+    font-size: 0.75rem;
+    color: rgba(255,255,255,0.7);
+    margin-top: 3px;
+    font-weight: 300;
+    letter-spacing: 0.04em;
+  }
+  .site-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .btn-header-link {
+    font-size: 0.72rem;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.8);
+    background: rgba(255,255,255,0.12);
+    border: 1px solid rgba(255,255,255,0.25);
+    border-radius: 6px;
+    padding: 6px 12px;
+    text-decoration: none;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+  .btn-header-link:hover {
+    background: rgba(255,255,255,0.22);
+    color: #fff;
+  }
+
+  /* ── Bottom nav (mobile) ── */
+  .bottom-nav {
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    height: var(--nav-h);
+    background: var(--warm-white);
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: stretch;
+    z-index: 100;
+    box-shadow: 0 -4px 20px rgba(26,107,138,0.08);
+  }
+  .bottom-nav-item {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    text-decoration: none;
+    color: var(--ink-light);
+    font-size: 0.65rem;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    transition: color 0.15s;
+    padding: 6px 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .bottom-nav-item svg { transition: transform 0.15s; }
+  .bottom-nav-item:active svg { transform: scale(0.9); }
+  .bottom-nav-item.active { color: var(--accent); }
+  .bottom-nav-item:hover { color: var(--accent); }
+  .bottom-nav-center {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .fab {
+    width: 48px; height: 48px;
+    background: var(--accent);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 4px 16px rgba(26,107,138,0.4);
+    color: #fff;
+    text-decoration: none;
+    transition: transform 0.15s, box-shadow 0.15s;
+    -webkit-tap-highlight-color: transparent;
+    margin-bottom: 8px;
+  }
+  .fab:active { transform: scale(0.93); box-shadow: 0 2px 8px rgba(26,107,138,0.35); }
+
+  /* ── Page body ── */
+  .page-body {
+    flex: 1;
+    width: 100%;
+    max-width: 680px;
+    margin: 0 auto;
+    padding: 20px 16px calc(var(--nav-h) + 20px);
+    position: relative;
+    z-index: 1;
+  }
+  .page-body.narrow { max-width: 480px; }
+  .page-body.no-nav { padding-bottom: 24px; }
+
+  /* ── Cards ── */
+  .card {
+    background: var(--warm-white);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px;
+    box-shadow: var(--shadow);
+    margin-bottom: 14px;
+  }
+  .card:last-child { margin-bottom: 0; }
+
+  /* ── Auth cards ── */
+  .auth-card {
+    background: var(--warm-white);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 32px 28px 28px;
+    box-shadow: var(--shadow-lg);
+  }
+  @media (max-width: 480px) {
+    .auth-card { padding: 28px 20px 24px; border-radius: 16px; }
+  }
+  .auth-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.7rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin-bottom: 24px;
+    line-height: 1.15;
+  }
+  .auth-switch {
+    text-align: center;
+    font-size: 0.82rem;
+    color: var(--ink-light);
+    margin-top: 18px;
+  }
+  .auth-switch a { color: var(--accent); text-decoration: none; font-weight: 500; }
+  .auth-switch a:hover { text-decoration: underline; }
+
+  /* ── Forms ── */
+  .form-group { margin-bottom: 16px; }
+  .form-group label {
+    display: block;
+    font-size: 0.78rem;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ink-light);
+    margin-bottom: 6px;
+  }
+  .form-group input,
+  .form-group select,
+  .form-group textarea {
+    width: 100%;
+    padding: 11px 14px;
+    background: var(--cream);
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.95rem;
+    color: var(--ink);
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    -webkit-appearance: none;
+  }
+  .form-group input:focus,
+  .form-group select:focus,
+  .form-group textarea:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(26,107,138,0.12);
+    background: #fff;
+  }
+  .form-group textarea { resize: vertical; min-height: 80px; line-height: 1.5; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 380px) { .form-row { grid-template-columns: 1fr; } }
+
+  /* ── Buttons ── */
+  .btn-primary {
+    display: block;
+    width: 100%;
+    padding: 13px;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: center;
+    text-decoration: none;
+    transition: background 0.2s, box-shadow 0.2s, transform 0.1s;
+    box-shadow: 0 3px 12px rgba(26,107,138,0.3);
+    -webkit-tap-highlight-color: transparent;
+    margin-top: 8px;
+  }
+  .btn-primary:hover  { background: var(--water-dark); box-shadow: 0 5px 20px rgba(26,107,138,0.35); }
+  .btn-primary:active { transform: scale(0.98); }
+
+  .btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 9px 16px;
+    background: transparent;
+    color: var(--accent);
+    border: 1.5px solid var(--accent);
+    border-radius: 8px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 500;
+    cursor: pointer;
+    text-decoration: none;
+    transition: all 0.2s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .btn-secondary:hover { background: rgba(26,107,138,0.07); }
+
+  .btn-danger {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 9px 16px;
+    background: transparent;
+    color: var(--red);
+    border: 1.5px solid var(--red-border);
+    border-radius: 8px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 500;
+    cursor: pointer;
+    text-decoration: none;
+    transition: all 0.2s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .btn-danger:hover { background: var(--red-bg); border-color: var(--red); }
+
+  /* ── Badges/pills ── */
+  .badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+  }
+  .badge-blue   { background: var(--water-light); color: var(--water-dark); }
+  .badge-warm   { background: #fce8d0; color: #9a4a10; }
+  .badge-green  { background: #d4f0d8; color: #1e6430; }
+  .badge-skunk  { background: #f4f4f4; color: #888; }
+
+  /* ── Error / success messages ── */
+  .error-msg {
+    background: var(--red-bg);
+    border: 1px solid var(--red-border);
+    color: var(--red);
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 0.85rem;
+    margin-bottom: 16px;
+    line-height: 1.5;
+  }
+  .success-msg {
+    background: #d4f0d8;
+    border: 1px solid #9dd4a8;
+    color: #1e6430;
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 0.85rem;
+    margin-bottom: 16px;
+    line-height: 1.5;
+  }
+
+  /* ── Section heading ── */
+  .section-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin-bottom: 16px;
+    line-height: 1.2;
+  }
+  .section-label {
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink-light);
+    margin-bottom: 10px;
+  }
+
+  /* ── Divider ── */
+  .divider {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 20px 0;
+  }
+
+  /* ── Animation ── */
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(14px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .animate-up { animation: slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1); }
+
+  /* ── Spinner on submit buttons ── */
+  @keyframes btnSpin { to { transform: rotate(360deg); } }
+  .btn-primary.loading {
+    cursor: not-allowed;
+    pointer-events: none;
+    font-size: 0 !important;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .btn-primary.loading::after {
+    content: '';
+    display: block;
+    width: 18px; height: 18px;
+    border: 2px solid rgba(255,255,255,0.45);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: btnSpin 0.65s linear infinite;
+  }
+
+  {% block extra_styles %}{% endblock %}
+</style>
+</head>
+<body>
+
+{% if session.username %}
+<!-- Site header (logged in) -->
+<header class="site-header">
+  <div class="site-header-inner">
+    <div class="site-header-logo">🎣</div>
+    <div class="site-header-text">
+      <div class="site-header-title">FisherCat</div>
+      <div class="site-header-tagline">Log your catches. Remember every trip.</div>
+    </div>
+    <div class="site-header-actions">
+      <a href="/account" class="btn-header-link">{{ session.username }}</a>
+    </div>
+  </div>
+</header>
+{% else %}
+<!-- Minimal header for auth pages -->
+<header class="site-header">
+  <div class="site-header-inner">
+    <div class="site-header-logo">🎣</div>
+    <div class="site-header-text">
+      <div class="site-header-title">FisherCat</div>
+      <div class="site-header-tagline">Log your catches. Remember every trip.</div>
+    </div>
+  </div>
+</header>
+{% endif %}
+
+{% block body %}{% endblock %}
+
+{% if session.username %}
+<!-- Bottom nav -->
+<nav class="bottom-nav">
+  <a href="/home" class="bottom-nav-item {% if active_nav == 'home' %}active{% endif %}">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>
+    </svg>
+    Trips
+  </a>
+  <div class="bottom-nav-center">
+    <a href="/trip/new" class="fab" title="Log a new trip">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+      </svg>
+    </a>
+  </div>
+  <a href="/stats" class="bottom-nav-item {% if active_nav == 'stats' %}active{% endif %}">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>
+    </svg>
+    Stats
+  </a>
+</nav>
+{% endif %}
+
+{% block scripts %}{% endblock %}
+</body>
+</html>

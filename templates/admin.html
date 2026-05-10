@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}FisherCat — Admin{% endblock %}
+{% block body %}
+<div class="page-body animate-up">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;">
+    <div class="section-title" style="margin-bottom:0;">⚙️ Admin Panel</div>
+    <a href="/account" style="color:var(--ink-light);text-decoration:none;font-size:0.82rem;">← Back</a>
+  </div>
+
+  <!-- Stats summary -->
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:18px;">
+    <div class="card" style="text-align:center;padding:16px;">
+      <div style="font-family:'Playfair Display',serif;font-size:2rem;font-weight:700;color:var(--accent);">{{ total_users }}</div>
+      <div style="font-size:0.72rem;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:var(--ink-light);">Total Users</div>
+    </div>
+    <div class="card" style="text-align:center;padding:16px;">
+      <div style="font-family:'Playfair Display',serif;font-size:2rem;font-weight:700;color:var(--accent);">{{ activity|length }}</div>
+      <div style="font-size:0.72rem;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:var(--ink-light);">Recent Actions</div>
+    </div>
+  </div>
+
+  <!-- User list -->
+  <div class="section-label">Users</div>
+  {% for user in users %}
+  <div class="card" style="margin-bottom:10px;padding:16px 18px;">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+      <div>
+        <div style="font-weight:600;font-size:0.95rem;color:var(--ink);">
+          {{ user.username }}
+          {% if user.is_superadmin %}<span style="font-size:0.72rem;font-weight:500;color:var(--accent);margin-left:6px;">⭐ superadmin</span>{% endif %}
+          {% if user.disabled %}<span style="font-size:0.72rem;font-weight:500;color:var(--red);margin-left:6px;">disabled</span>{% endif %}
+        </div>
+        <div style="font-size:0.75rem;color:var(--ink-light);margin-top:2px;">Joined {{ user.created_at[:10] if user.created_at else '—' }}</div>
+      </div>
+      {% if not user.is_superadmin %}
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <a href="/admin/user/{{ user.username }}/reset_password" class="btn-secondary" style="font-size:0.75rem;padding:6px 10px;">Reset PW</a>
+        <form method="POST" action="/admin/user/{{ user.username }}/disable" style="margin:0;">
+          <button type="submit" class="btn-secondary" style="font-size:0.75rem;padding:6px 10px;">
+            {% if user.disabled %}Enable{% else %}Disable{% endif %}
+          </button>
+        </form>
+        <form method="POST" action="/admin/user/{{ user.username }}/delete" style="margin:0;"
+              onsubmit="return confirm('Delete user {{ user.username }}? All their data will be deleted.')">
+          <button type="submit" class="btn-danger" style="font-size:0.75rem;padding:6px 10px;">Delete</button>
+        </form>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+  {% endfor %}
+
+  <!-- Activity log -->
+  {% if activity %}
+  <div class="section-label" style="margin-top:20px;">Recent Activity</div>
+  <div class="card" style="padding:0;overflow:hidden;">
+    {% for entry in activity %}
+    <div style="padding:10px 16px;border-bottom:1px solid var(--border);{% if loop.last %}border-bottom:none;{% endif %}">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+        <div>
+          <span style="font-weight:500;font-size:0.85rem;color:var(--ink);">{{ entry.username }}</span>
+          <span style="font-size:0.82rem;color:var(--ink-mid);margin-left:6px;">{{ entry.action }}</span>
+        </div>
+        <div style="font-size:0.72rem;color:var(--ink-light);white-space:nowrap;">{{ entry.ts[:16].replace('T',' ') }}</div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}

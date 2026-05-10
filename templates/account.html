@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% block title %}FisherCat — My Account{% endblock %}
+{% block extra_styles %}
+<style>
+  .account-section {
+    background: var(--warm-white);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px;
+    box-shadow: var(--shadow);
+    margin-bottom: 14px;
+  }
+  .account-section-title {
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-light);
+    margin-bottom: 14px;
+  }
+  .account-meta {
+    font-size: 0.85rem;
+    color: var(--ink-mid);
+    margin-bottom: 6px;
+  }
+  .account-meta span { font-weight: 500; color: var(--ink); }
+</style>
+{% endblock %}
+{% block body %}
+<div class="page-body animate-up">
+
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;">
+    <div class="section-title" style="margin-bottom:0;">My Account</div>
+    <a href="/home" style="color:var(--ink-light);text-decoration:none;font-size:0.82rem;">← Back</a>
+  </div>
+
+  {% if error %}<div class="error-msg">{{ error }}</div>{% endif %}
+  {% if success %}<div class="success-msg">{{ success }}</div>{% endif %}
+
+  <!-- Account info -->
+  <div class="account-section">
+    <div class="account-section-title">👤 Account Info</div>
+    <div class="account-meta">Username: <span>{{ user.username }}</span></div>
+    <div class="account-meta">Member since: <span>{{ user.created_at[:10] if user.created_at else '—' }}</span></div>
+    {% if user.is_superadmin %}<div class="account-meta">Role: <span>⭐ Superadmin</span></div>{% endif %}
+  </div>
+
+  <!-- Change password -->
+  <div class="account-section">
+    <div class="account-section-title">🔑 Change Password</div>
+    <form method="POST" action="/account">
+      <input type="hidden" name="action" value="change_password">
+      <div class="form-group">
+        <label for="current_password">Current Password</label>
+        <input type="password" id="current_password" name="current_password"
+               placeholder="Enter current password" autocomplete="current-password" required>
+      </div>
+      <div class="form-group">
+        <label for="new_password">New Password</label>
+        <input type="password" id="new_password" name="new_password"
+               placeholder="At least 4 characters" autocomplete="new-password" required>
+      </div>
+      <div class="form-group">
+        <label for="confirm_password">Confirm New Password</label>
+        <input type="password" id="confirm_password" name="confirm_password"
+               placeholder="Repeat new password" autocomplete="new-password" required>
+      </div>
+      <button type="submit" class="btn-primary" style="margin-top:4px;">Update Password</button>
+    </form>
+  </div>
+
+  <!-- Sign out -->
+  <div class="account-section">
+    <div class="account-section-title">🚪 Sign Out</div>
+    <p style="font-size:0.85rem;color:var(--ink-mid);margin-bottom:14px;line-height:1.5;">
+      Sign out of FisherCat on this device.
+    </p>
+    <a href="/logout" class="btn-secondary" style="display:inline-flex;">Sign Out</a>
+  </div>
+
+  {% if user.is_superadmin %}
+  <!-- Admin panel link -->
+  <div class="account-section">
+    <div class="account-section-title">⚙️ Admin</div>
+    <a href="/admin" class="btn-secondary" style="display:inline-flex;">Open Admin Panel</a>
+  </div>
+  {% endif %}
+
+  <!-- Delete account -->
+  <div class="account-section" style="border-color:var(--red-border);">
+    <div class="account-section-title" style="color:var(--red);">⚠️ Delete Account</div>
+    <p style="font-size:0.85rem;color:var(--ink-mid);margin-bottom:14px;line-height:1.5;">
+      Permanently delete your account and all your fishing trip data. This cannot be undone.
+    </p>
+    <button type="button" class="btn-danger" onclick="showDeleteModal()">Delete My Account</button>
+  </div>
+
+</div>
+
+<!-- Delete confirmation modal -->
+<div id="delete-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:200;display:none;align-items:flex-end;justify-content:center;padding:20px;">
+  <div style="background:var(--warm-white);border-radius:20px 20px 16px 16px;width:100%;max-width:460px;padding:28px 24px 32px;box-shadow:var(--shadow-lg);">
+    <div style="font-family:'Playfair Display',serif;font-size:1.3rem;font-weight:700;color:var(--red);margin-bottom:10px;">Delete your account?</div>
+    <p style="font-size:0.85rem;color:var(--ink-mid);margin-bottom:18px;line-height:1.6;">
+      All your trips and catches will be permanently deleted. Type <strong>{{ user.username }}</strong> to confirm.
+    </p>
+    <form method="POST" action="/account">
+      <input type="hidden" name="action" value="delete_account">
+      <div class="form-group">
+        <input type="text" name="confirm_text" placeholder="Type your username" autocomplete="off" autofocus>
+      </div>
+      <button type="submit" class="btn-danger" style="display:block;width:100%;justify-content:center;padding:12px;">Delete My Account</button>
+    </form>
+    <button type="button" onclick="hideDeleteModal()" style="display:block;width:100%;margin-top:10px;background:none;border:none;cursor:pointer;font-size:0.85rem;color:var(--ink-light);padding:8px;">Cancel</button>
+  </div>
+</div>
+
+<script>
+  function showDeleteModal() {
+    var m = document.getElementById('delete-modal');
+    m.style.display = 'flex';
+    setTimeout(function() { m.querySelector('input[name="confirm_text"]').focus(); }, 100);
+  }
+  function hideDeleteModal() {
+    document.getElementById('delete-modal').style.display = 'none';
+  }
+  document.getElementById('delete-modal').addEventListener('click', function(e) {
+    if (e.target === this) hideDeleteModal();
+  });
+</script>
+{% endblock %}
